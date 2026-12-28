@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: team-demo                      # sửa 1
+  namespace: argocd                    # giữ nguyên
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/SewNguyenP2206/platform-gitops.git
+    targetRevision: main
+    path: teams/demo                   # sửa 2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: team-demo               # sửa 3
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]   # sửa 4
