@@ -1,0 +1,57 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: webapp
+spec:
+  compositeTypeRef:
+    apiVersion: platform.sewn.dev/v1alpha1
+    kind: WebApp
+  mode: Pipeline
+  pipeline:
+    - step: render
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $xr := .observed.composite.resource }}
+            apiVersion: apps/v1
+            kind: Deployment
+            metadata:
+              name: {{ $xr.metadata.name | quote }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: deployment
+            spec:
+              replicas: {{ $xr.spec.replicas | int }}
+              selector:
+                matchLabels:
+                  app: {{ $xr.metadata.name | quote }}
+              template:
+                metadata:
+                  labels:
+                    app: {{ $xr.metadata.name | quote }}
+                spec:
+                  containers:
+                    - name: app
+                      image: {{ $xr.spec.image | quote }}
+                      ports:
+                        - containerPort: {{ $xr.spec.port | int }}
+            ---
+            apiVersion: v1
+            kind: Service
+            metadata:
+              name: {{ $xr.metadata.name | quote }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: service
+            spec:
+              selector:
+                app: {{ $xr.metadata.name | quote }}
+              ports:
+                - port: 80
+                  targetPort: {{ $xr.spec.port | int }}
+    - step: ready
+      functionRef:
+        name: function-auto-ready
