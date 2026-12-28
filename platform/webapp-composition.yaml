@@ -52,6 +52,25 @@ spec:
               ports:
                 - port: 80
                   targetPort: {{ $xr.spec.port | int }}
+            {{- if $xr.spec.host }}
+            ---
+            apiVersion: gateway.networking.k8s.io/v1
+            kind: HTTPRoute
+            metadata:
+              name: {{ $xr.metadata.name | quote }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: route
+                gotemplating.fn.crossplane.io/ready: "True"
+            spec:
+              parentRefs:
+                - name: public
+                  namespace: gateway
+              hostnames: [{{ $xr.spec.host | quote }}]
+              rules:
+                - backendRefs:
+                    - name: {{ $xr.metadata.name | quote }}
+                      port: 80
+            {{- end }}
     - step: ready
       functionRef:
         name: function-auto-ready
