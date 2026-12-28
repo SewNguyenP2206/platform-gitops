@@ -12,7 +12,7 @@ spec:
     helm:
       valuesObject:
         replicaCount: 3
-        service: { type: NodePort, nodePort: 30080 }
+        service: { type: ClusterIP }
   destination:
     server: https://kubernetes.default.svc
     namespace: podinfo
